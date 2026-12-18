@@ -17,25 +17,23 @@ void mstr_destroy(t_mstr **ms) {
 	if (ms == NULL || *ms == NULL)
 		return;
 	if ((*ms)->data != NULL)
-		EZL_FREE((*ms)->data);
-	EZL_FREE(*ms);
+		ezl_free((*ms)->data);
+	ezl_free(*ms);
 }
 
-t_mstr *mstr_dup(t_mstr *src) {
+t_mstr *mstr_dup(const t_mstr *src) {
 	if (src == NULL)
 		return NULL;
 	return mstr_csubstr(src->data, 0, src->len);
 }
 
-t_mstr *mstr_append(t_mstr *ms, const char *cs) {
+t_mstr *mstr_append_len(t_mstr *ms, const char *cs, size_t len) {
 	if (ms == NULL)
 		return NULL;
-	if (cs == NULL)
+	if (cs == NULL || len == 0)
 		return ms;
 
-	const size_t cslen = strlen(cs);
-
-	if (ms->len + cslen > ms->cap) {
+	if (ms->len + len > ms->cap) {
 		if (ms->cap <= SIZE_MAX >> 1)
 			ms->cap <<= 1;
 		else
@@ -47,14 +45,34 @@ t_mstr *mstr_append(t_mstr *ms, const char *cs) {
 		}
 		ms->data = tmp;
 	}
-	memcpy(ms->data + ms->len, cs, cslen);
-	ms->len += cslen;
+	memcpy(ms->data + ms->len, cs, len);
+	ms->len += len;
 	ms->data[ms->len] = '\0';
 
 	return ms;
 }
 
-t_mstr *mstr_join(t_mstr *ms1, t_mstr *ms2) {
+t_mstr *mstr_append(t_mstr *ms, const char *cs) {
+	if (ms == NULL)
+		return NULL;
+	if (cs == NULL)
+		return ms;
+
+	const size_t cslen = strlen(cs);
+
+	return mstr_append_len(ms, cs, cslen);
+}
+
+t_mstr *mstr_appendm(t_mstr *ms1, const t_mstr *ms2) {
+	if (ms1 == NULL)
+		return NULL;
+	if (ms2 == NULL)
+		return ms1;
+
+	return mstr_append_len(ms1, ms2->data, ms2->len);
+}
+
+t_mstr *mstr_join(const t_mstr *ms1, const t_mstr *ms2) {
 	if (ms1 == NULL)
 		return mstr_dup(ms2);
 	if (ms2 == NULL)
@@ -68,7 +86,7 @@ t_mstr *mstr_join(t_mstr *ms1, t_mstr *ms2) {
 	ms->cap = next_pow2(ms->len);
 	ms->data = (char *)malloc(ms->cap * sizeof(char));
 	if (ms->data == NULL) {
-		EZL_FREE(ms);
+		ezl_free(ms);
 		return NULL;
 	}
 	memcpy(ms->data, ms1->data, ms1->len);
@@ -92,7 +110,7 @@ t_mstr *mstr_csubstr(const char *cstr, size_t offset, size_t len) {
 	ms->cap = next_pow2(ms->len);
 	ms->data = (char *)malloc(ms->cap * sizeof(char));
 	if (ms->data == NULL) {
-		EZL_FREE(ms);
+		ezl_free(ms);
 		return NULL;
 	}
 	memcpy(ms->data, cstr + offset, ms->len);
@@ -100,6 +118,8 @@ t_mstr *mstr_csubstr(const char *cstr, size_t offset, size_t len) {
 	return ms;
 }
 
-t_mstr *mstr_substr(t_mstr *src, size_t offset, size_t len) {
+t_mstr *mstr_substr(const t_mstr *src, size_t offset, size_t len) {
+	if (src == NULL)
+		return NULL;
 	return mstr_csubstr(src->data, offset, len);
 }
